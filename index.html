@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ramzi Khatib</title>
+  <meta name="description" content="Ramzi Khatib. Computer Engineering at the University of Waterloo. Software engineering, iOS, and Muay Thai.">
+  <meta property="og:title" content="Ramzi Khatib">
+  <meta property="og:description" content="Computer Engineering at the University of Waterloo. Software engineering, iOS, and Muay Thai.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+
+  <main>
+
+    <header class="intro">
+      <p class="clock" aria-hidden="true">Waterloo, ON <span data-clock></span></p>
+      <h1 data-split>Ramzi Khatib</h1>
+      <p class="lede">
+        I'm a Computer Engineering student at the University of Waterloo, and I want my
+        work to change something for the people using it. At TD, that meant learning how
+        the audit team handled requests by hand and building a tool that cut their time
+        per request by about 75%. Dhuha came from the same place. Muslim students plan
+        their days around five prayers and their calendars don't know that, so I built
+        <a href="https://apps.apple.com/us/app/dhuha-islamic-calendar/id6844635397">one that does</a>
+        and shipped it to the App Store.
+      </p>
+      <p class="lede">
+        I do my best work on a team: talking to the people who will use the thing, getting
+        feedback early, and building it together. At TD that meant weekly demos with
+        stakeholders and reviews with senior developers. On my AR project it meant leading
+        a team of four.
+      </p>
+      <p class="lede">
+        Outside of software, I'm a Muay Thai fighter and coach. I've represented Canada
+        internationally and fought professionally in Thailand, and now I spend most of my
+        time in the gym helping other people get better.
+      </p>
+      <nav class="links" aria-label="Contact">
+        <a href="mailto:r6khatib@uwaterloo.ca">Email</a>
+        <a href="https://github.com/rmzKhatib">GitHub</a>
+        <a href="https://www.linkedin.com/in/ramzi-khatib-3a5796332/">LinkedIn</a>
+        <a href="assets/Ramzi_Khatib_Resume.pdf">Resume (PDF)</a>
+      </nav>
+    </header>
+
+    <section aria-labelledby="work">
+      <h2 id="work">Work</h2>
+
+      <article class="entry">
+        <p class="when">Sep – Dec 2026</p>
+        <div>
+          <h3>Software Engineering Intern <span class="at">TD Bank, Toronto</span></h3>
+          <p>
+            The audit team was handling hundreds of requests for information (RFIs) by hand,
+            copying details between Jira, Confluence, Outlook and Teams. I built a full-stack
+            internal app on the Jira REST API (Node.js, TypeScript, Vite) that turns an RFI
+            into a linked intake for the owning team in one click, with a person reviewing
+            before anything is created, and a dashboard for every open ticket.
+          </p>
+          <p>
+            External AI APIs weren't allowed under security policy, so I used GitHub Copilot
+            inside VS Code to summarize incoming RFIs and surface similar past ones. We
+            measured the result with the people using it: about <strong class="count" data-count="75">75%</strong> less time per RFI.
+          </p>
+          <p>
+            I also coordinated an AppSec tooling migration across more than 10 app teams, and
+            my team placed top 5 of 25 in TD's innovation challenge.
+          </p>
+        </div>
+      </article>
+
+      <article class="entry">
+        <p class="when">Jan – Apr 2026</p>
+        <div>
+          <h3>Instructor &amp; IT Specialist <span class="at">Crania Inc., Waterloo</span></h3>
+          <p>
+            Built and deployed an internal web app for staff scheduling and attendance in Flask
+            and PostgreSQL, with role-based access, CSRF protection, rate limiting and an audit
+            log of every record change. Packaged it in Docker. Also ran a 60-person hackathon
+            and mentored the teams.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="projects">
+      <h2 id="projects">Projects</h2>
+
+      <article class="entry">
+        <p class="when">2026</p>
+        <div>
+          <h3>
+            <a href="https://apps.apple.com/us/app/dhuha-islamic-calendar/id6844635397">Dhuha: Islamic Calendar</a>
+            <span class="at">iOS, on the App Store</span>
+          </h3>
+          <p>
+            A calendar that helps Muslim students plan classes and study around the five daily
+            prayers. It runs entirely on the device: no backend, no accounts, and no data
+            collected.
+          </p>
+          <ul class="notes">
+            <li>Two-way sync with existing iCloud, Google, Outlook and Exchange calendars through the native calendar store, including edits to a single occurrence versus a whole recurring series.</li>
+            <li>Prayer times across calculation methods, with special handling for high latitudes where some prayer times don't exist in summer.</li>
+            <li>Conflict detection that suggests the earliest free gap to pray, and drag-to-snap that moves study blocks out of prayer windows.</li>
+            <li>247 Jest tests covering the edge cases that break calendars: DST transitions, high-latitude summers, Hijri month boundaries.</li>
+          </ul>
+          <figure class="day" data-day hidden>
+            <figcaption>
+              <span>Today in Waterloo, computed live in your browser</span>
+              <span class="day-next" data-day-next></span>
+            </figcaption>
+            <div class="day-track" data-day-track>
+              <div class="day-now" data-day-now></div>
+            </div>
+          </figure>
+          <p class="stack">React Native · TypeScript · Expo · SQLite · Zustand · Jest · EAS</p>
+        </div>
+      </article>
+
+      <article class="entry">
+        <p class="when">2026</p>
+        <div>
+          <h3>AR Social Practice <span class="at">Team of 4, as lead</span></h3>
+          <p>
+            A mobile AR app for practising social interactions with an AI avatar. I connected
+            a Unity AR client to a Node.js backend running Gemini and ElevenLabs for real-time
+            voice conversation, then sent transcripts back through Gemini for feedback after
+            each session.
+          </p>
+          <p class="stack">Unity · AR Foundation · Node.js · Gemini · ElevenLabs</p>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="muaythai">
+      <h2 id="muaythai">Muay Thai</h2>
+      <p>
+        I've competed in Muay Thai for years, at home and abroad. These days most of my time
+        in the gym goes to teaching and coaching.
+      </p>
+      <dl class="facts">
+        <div><dt>Team</dt><dd>Team Canada</dd></div>
+        <div><dt>Titles</dt><dd>Provincial, national and international champion</dd></div>
+        <div><dt>Fought in</dt><dd>Thailand (professional), Turkey, Portugal</dd></div>
+        <div><dt>Opponents from</dt><dd>Laos, Mexico, France, Tunisia, Russia</dd></div>
+        <div><dt>Now</dt><dd>Teaching and coaching</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="else">
+      <h2 id="else">Otherwise</h2>
+      <p>
+        Rock climbing, running, wrestling, Brazilian jiu-jitsu and hiking. I also make
+        clothes.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Ramzi Khatib · Waterloo, Ontario</p>
+  </footer>
+
+  <img class="peek" data-peek alt="" aria-hidden="true">
+
+  <script src="script.js"></script>
+</body>
+</html>
