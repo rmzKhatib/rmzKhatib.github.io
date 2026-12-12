@@ -8,6 +8,7 @@
   <meta property="og:title" content="Ramzi Khatib">
   <meta property="og:description" content="Computer Engineering at the University of Waterloo. Software engineering, iOS, and Muay Thai.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://rmzkhatib.github.io/assets/photos/avatar.jpg">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,12 +18,18 @@
 </head>
 <body>
   <div class="progress" aria-hidden="true"></div>
+  <canvas class="dots" aria-hidden="true"></canvas>
 
   <main>
 
     <header class="intro">
-      <p class="clock" aria-hidden="true">Waterloo, ON <span data-clock></span></p>
-      <h1 data-split>Ramzi Khatib</h1>
+      <div class="id">
+        <img class="avatar" src="assets/photos/avatar.jpg" alt="Ramzi on a hike, with forest and sunset behind" width="72" height="72">
+        <div>
+          <p class="clock" aria-hidden="true">Waterloo, ON <span data-clock></span></p>
+          <h1 data-split>Ramzi Khatib</h1>
+        </div>
+      </div>
       <p class="lede">
         I'm a Computer Engineering student at the University of Waterloo, and I want my
         work to change something for the people using it. At TD, that meant learning how
@@ -53,6 +60,15 @@
 
     <section aria-labelledby="work">
       <h2 id="work">Work</h2>
+
+      <figure class="side side-right" data-side>
+        <div class="side-inner">
+          <figcaption><span>01</span> Intern days at TD</figcaption>
+          <div class="side-frame">
+            <img src="assets/photos/mirror.jpg" alt="Ramzi giving a thumbs up in a mirror selfie, wearing a backpack" loading="lazy" width="1050" height="1400">
+          </div>
+        </div>
+      </figure>
 
       <article class="entry">
         <p class="when">Sep – Dec 2026</p>
@@ -142,6 +158,15 @@
 
     <section aria-labelledby="muaythai">
       <h2 id="muaythai">Muay Thai</h2>
+
+      <figure class="side side-left" data-side>
+        <div class="side-inner">
+          <figcaption><span>02</span> Fight night, ringside</figcaption>
+          <div class="side-frame">
+            <img src="assets/photos/muaythai.jpg" alt="Ramzi ringside in gold gloves and shorts with a keffiyeh draped overhead" loading="lazy" width="1050" height="1400">
+          </div>
+        </div>
+      </figure>
       <p>
         I've competed in Muay Thai for years, at home and abroad. These days most of my time
         in the gym goes to teaching and coaching.

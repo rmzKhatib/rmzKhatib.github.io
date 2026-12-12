@@ -242,4 +242,136 @@
       el.addEventListener('pointerleave', () => peek.classList.remove('show'));
     });
   }
+
+  /* ---------- Side photos: slide in from the edge, then leave ---------- */
+  const sides = [...document.querySelectorAll('[data-side]')];
+  if (sides.length) {
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    const wide = window.matchMedia('(min-width: 1240px)');
+
+    const updateSides = () => {
+      const vh = innerHeight;
+      sides.forEach((fig) => {
+        const inner = fig.firstElementChild;
+        const img = fig.querySelector('img');
+        if (reduceMotion) { inner.style.opacity = 1; return; }
+
+        const sec = fig.closest('section');
+        const r = sec.getBoundingClientRect();
+        const span = vh + Math.max(r.height, 520);
+        const p = clamp((vh - r.top) / span);
+
+        const dir = fig.classList.contains('side-left') ? -1 : 1;
+        const amp = wide.matches ? 140 : 48;
+        const enter = ease(clamp(p / 0.28));
+        const leave = ease(clamp((p - 0.72) / 0.28));
+
+        const x = dir * amp * (1 - enter) + dir * amp * 0.6 * leave;
+        const y = -60 * leave;
+        const rot = dir * 7 * (1 - enter) - dir * 4 * leave;
+        const op = enter * (1 - leave);
+
+        inner.style.opacity = op.toFixed(3);
+        inner.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+        img.style.transform = `scale(${(1.18 - 0.12 * p).toFixed(3)}) translateY(${((0.5 - p) * 24).toFixed(1)}px)`;
+      });
+    };
+
+    let ticking = false;
+    const queue = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { updateSides(); ticking = false; });
+    };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    updateSides();
+  }
+
+  /* ---------- Cursor: a dot grid that bends around the pointer ----------
+     Dots within reach are pushed outward, grow, and warm toward the accent,
+     then spring back. Desktop pointers only; static grid elsewhere. */
+  const canvas = document.querySelector('.dots');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    const GAP = 26;
+    const REACH = 150;
+    const PUSH = 14;
+    const animated = finePointer && !reduceMotion;
+    let dots = [];
+    let w = 0, h = 0, dpr = 1;
+    let mx = -9999, my = -9999, cx = -9999, cy = -9999;
+    let raf = 0;
+    let colors = {};
+
+    const readColors = () => {
+      const cs = getComputedStyle(document.documentElement);
+      const hex = (v) => {
+        const m = v.trim().replace('#', '');
+        return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16));
+      };
+      colors = { base: hex(cs.getPropertyValue('--muted')), hot: hex(cs.getPropertyValue('--accent')) };
+    };
+
+    const resize = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dots = [];
+      for (let y = GAP / 2; y < h; y += GAP) {
+        for (let x = GAP / 2; x < w; x += GAP) dots.push({ x, y, ox: 0, oy: 0 });
+      }
+      readColors();
+      draw();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      cx += (mx - cx) * 0.2;
+      cy += (my - cy) * 0.2;
+      let moving = Math.abs(mx - cx) + Math.abs(my - cy) > 0.3;
+      const [br, bg, bb] = colors.base;
+      const [hr, hg, hb] = colors.hot;
+
+      for (const d of dots) {
+        const dx = d.x - cx, dy = d.y - cy;
+        const dist = Math.hypot(dx, dy);
+        let t = 0, tx = 0, ty = 0;
+        if (dist < REACH) {
+          t = 1 - dist / REACH;
+          t *= t;
+          const k = (PUSH * t) / (dist || 1);
+          tx = dx * k; ty = dy * k;
+        }
+        d.ox += (tx - d.ox) * 0.18;
+        d.oy += (ty - d.oy) * 0.18;
+        if (Math.abs(tx - d.ox) + Math.abs(ty - d.oy) > 0.05) moving = true;
+
+        const r = 0.9 + t * 1.6;
+        const a = 0.16 + t * 0.75;
+        const c = [br + (hr - br) * t, bg + (hg - bg) * t, bb + (hb - bb) * t].map(Math.round);
+        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+        ctx.beginPath();
+        ctx.arc(d.x + d.ox, d.y + d.oy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = moving && animated ? requestAnimationFrame(draw) : 0;
+    };
+
+    const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+
+    if (animated) {
+      addEventListener('pointermove', (e) => {
+        mx = e.clientX; my = e.clientY;
+        if (cx < -9000) { cx = mx; cy = my; }
+        kick();
+      }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { mx = my = cx = cy = -9999; kick(); });
+    }
+    addEventListener('resize', resize);
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); kick(); draw(); });
+    resize();
+  }
 })();
