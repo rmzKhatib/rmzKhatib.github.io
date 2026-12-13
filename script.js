@@ -74,10 +74,11 @@
 
   /* ---------- Reveal on scroll ---------- */
   const revealTargets = document.querySelectorAll(
-    '.lede, .links, section > p, .entry, .facts > div, .day'
+    '.lede, .links, section > p, .entry, .facts > div, .awards li, .day'
   );
   revealTargets.forEach((el) => el.classList.add('reveal'));
-  document.querySelectorAll('.facts > div').forEach((el, i) => {
+  document.querySelectorAll('.facts > div, .awards li').forEach((el) => {
+    const i = [...el.parentNode.children].indexOf(el);
     el.style.transitionDelay = `${i * 70}ms`;
   });
 

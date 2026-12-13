@@ -680,6 +680,61 @@ section {
   transform: rotate(-8deg) scale(1.06);
 }
 
+/* Awards */
+.awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.awards li {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 0 24px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  position: relative;
+}
+
+.awards li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.awards .yr {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding-top: 3px;
+}
+
+.awards em {
+  font-style: normal;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.awards li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 1px;
+  width: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 400ms ease;
+}
+
+.awards li:hover::before { transform: scaleX(1); }
+.awards li:hover .yr { color: var(--accent); }
+
+@media (max-width: 600px) {
+  .awards li { grid-template-columns: 1fr; }
+  .awards .yr { padding-top: 0; }
+  .awards em { display: block; margin-left: 0; }
+}
+
 @media print {
   body {
     background: #fff;
