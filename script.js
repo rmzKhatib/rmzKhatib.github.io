@@ -290,29 +290,37 @@
     updateSides();
   }
 
-  /* ---------- Cursor: a dot grid that bends around the pointer ----------
-     Dots within reach are pushed outward, grow, and warm toward the accent,
-     then spring back. Desktop pointers only; static grid elsewhere. */
+  /* ---------- Background: a starfield that breathes ----------
+     Every dot twinkles on its own slow cycle, the whole field pulses gently,
+     dots near the pointer are pushed outward and warm toward the accent,
+     and every so often a shooting star crosses the sky. */
   const canvas = document.querySelector('.dots');
   if (canvas) {
     const ctx = canvas.getContext('2d');
     const GAP = 26;
     const REACH = 150;
     const PUSH = 14;
-    const animated = finePointer && !reduceMotion;
+    const cursorOn = finePointer && !reduceMotion;
+    const live = !reduceMotion;
     let dots = [];
     let w = 0, h = 0, dpr = 1;
     let mx = -9999, my = -9999, cx = -9999, cy = -9999;
-    let raf = 0;
     let colors = {};
+    let stars = [];
+    let nextStar = 0;
+    let last = 0;
 
     const readColors = () => {
       const cs = getComputedStyle(document.documentElement);
       const hex = (v) => {
         const m = v.trim().replace('#', '');
-        return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16));
+        return [0, 2, 4].map((k) => parseInt(m.slice(k, k + 2), 16));
       };
-      colors = { base: hex(cs.getPropertyValue('--muted')), hot: hex(cs.getPropertyValue('--accent')) };
+      colors = {
+        base: hex(cs.getPropertyValue('--muted')),
+        hot: hex(cs.getPropertyValue('--accent')),
+        star: hex(cs.getPropertyValue('--text')),
+      };
     };
 
     const resize = () => {
@@ -322,57 +330,124 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dots = [];
       for (let y = GAP / 2; y < h; y += GAP) {
-        for (let x = GAP / 2; x < w; x += GAP) dots.push({ x, y, ox: 0, oy: 0 });
+        for (let x = GAP / 2; x < w; x += GAP) {
+          const bright = Math.random() < 0.06;
+          dots.push({
+            x, y, ox: 0, oy: 0,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.4 + Math.random() * 1.1,
+            amp: bright ? 0.38 : 0.1,
+            size: bright ? 1.25 : 0.9,
+          });
+        }
       }
       readColors();
-      draw();
+      if (!live) frame(0);
     };
 
-    const draw = () => {
+    const scheduleStar = (now) => { nextStar = now + 14000 + Math.random() * 16000; };
+
+    const spawnStar = () => {
+      const fromLeft = Math.random() < 0.5;
+      const angle = (18 + Math.random() * 20) * (Math.PI / 180);
+      const speed = 0.9 + Math.random() * 0.5; // px per ms
+      stars.push({
+        x: fromLeft ? Math.random() * w * 0.5 : w * 0.5 + Math.random() * w * 0.5,
+        y: Math.random() * h * 0.35,
+        vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
+        vy: Math.sin(angle) * speed,
+        len: 120 + Math.random() * 110,
+        age: 0,
+        life: 900 + Math.random() * 500,
+      });
+    };
+
+    const drawStars = (dt) => {
+      const [sr, sg, sb] = colors.star;
+      stars = stars.filter((st) => st.age < st.life);
+      for (const st of stars) {
+        st.age += dt;
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        const p = st.age / st.life;
+        const fade = Math.sin(Math.PI * Math.min(p, 1)); // in, then out
+        const sp = Math.hypot(st.vx, st.vy);
+        const tx = st.x - (st.vx / sp) * st.len;
+        const ty = st.y - (st.vy / sp) * st.len;
+        const grad = ctx.createLinearGradient(st.x, st.y, tx, ty);
+        grad.addColorStop(0, `rgba(${sr},${sg},${sb},${0.9 * fade})`);
+        grad.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(${sr},${sg},${sb},${fade})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const frame = (now) => {
+      const dt = last ? Math.min(now - last, 64) : 16;
+      last = now;
+      const t = now / 1000;
       ctx.clearRect(0, 0, w, h);
+
       cx += (mx - cx) * 0.2;
       cy += (my - cy) * 0.2;
-      let moving = Math.abs(mx - cx) + Math.abs(my - cy) > 0.3;
       const [br, bg, bb] = colors.base;
       const [hr, hg, hb] = colors.hot;
+      const breath = live ? 1 + 0.18 * Math.sin(t * (Math.PI * 2 / 9)) : 1;
 
       for (const d of dots) {
-        const dx = d.x - cx, dy = d.y - cy;
-        const dist = Math.hypot(dx, dy);
-        let t = 0, tx = 0, ty = 0;
-        if (dist < REACH) {
-          t = 1 - dist / REACH;
-          t *= t;
-          const k = (PUSH * t) / (dist || 1);
-          tx = dx * k; ty = dy * k;
+        let k = 0, tx = 0, ty = 0;
+        if (cursorOn) {
+          const dx = d.x - cx, dy = d.y - cy;
+          const dist = Math.hypot(dx, dy);
+          if (dist < REACH) {
+            k = 1 - dist / REACH;
+            k *= k;
+            const f = (PUSH * k) / (dist || 1);
+            tx = dx * f; ty = dy * f;
+          }
+          d.ox += (tx - d.ox) * 0.18;
+          d.oy += (ty - d.oy) * 0.18;
         }
-        d.ox += (tx - d.ox) * 0.18;
-        d.oy += (ty - d.oy) * 0.18;
-        if (Math.abs(tx - d.ox) + Math.abs(ty - d.oy) > 0.05) moving = true;
-
-        const r = 0.9 + t * 1.6;
-        const a = 0.16 + t * 0.75;
-        const c = [br + (hr - br) * t, bg + (hg - bg) * t, bb + (hb - bb) * t].map(Math.round);
+        const tw = live ? 0.5 + 0.5 * Math.sin(t * d.speed + d.phase) : 0.5;
+        const a = Math.min(1, (0.12 + d.amp * tw) * breath + k * 0.75);
+        const r = d.size + d.amp * tw * 1.2 + k * 1.6;
+        const c = [br + (hr - br) * k, bg + (hg - bg) * k, bb + (hb - bb) * k].map(Math.round);
         ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`;
         ctx.beginPath();
         ctx.arc(d.x + d.ox, d.y + d.oy, r, 0, Math.PI * 2);
         ctx.fill();
       }
-      raf = moving && animated ? requestAnimationFrame(draw) : 0;
+
+      if (live) {
+        if (!nextStar) scheduleStar(now - 9000); // first one comes a bit sooner
+        if (now > nextStar) { spawnStar(); scheduleStar(now); }
+        drawStars(dt);
+        requestAnimationFrame(frame);
+      }
     };
 
-    const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-
-    if (animated) {
+    if (cursorOn) {
       addEventListener('pointermove', (e) => {
         mx = e.clientX; my = e.clientY;
         if (cx < -9000) { cx = mx; cy = my; }
-        kick();
       }, { passive: true });
-      document.documentElement.addEventListener('pointerleave', () => { mx = my = cx = cy = -9999; kick(); });
+      document.documentElement.addEventListener('pointerleave', () => { mx = my = cx = cy = -9999; });
     }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { last = 0; scheduleStar(performance.now()); }
+    });
     addEventListener('resize', resize);
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); kick(); draw(); });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); if (!live) frame(0); });
     resize();
+    if (live) requestAnimationFrame(frame);
   }
 })();

@@ -4,6 +4,8 @@
   --muted: #6b6862;
   --rule: #dddad2;
   --accent: #a3271d;
+  --nebula-a: rgb(163 39 29 / 0.05);
+  --nebula-b: rgb(60 70 160 / 0.05);
 
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -16,6 +18,8 @@
     --muted: #9a968d;
     --rule: #2e2c28;
     --accent: #e0695c;
+    --nebula-a: rgb(224 105 92 / 0.07);
+    --nebula-b: rgb(90 110 230 / 0.08);
   }
 }
 
@@ -733,6 +737,24 @@ section {
   .awards li { grid-template-columns: 1fr; }
   .awards .yr { padding-top: 0; }
   .awards em { display: block; margin-left: 0; }
+}
+
+/* Space: a faint nebula glow that slowly breathes behind the stars */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 35% at 18% 22%, var(--nebula-a), transparent 70%),
+    radial-gradient(45% 40% at 85% 78%, var(--nebula-b), transparent 70%);
+  animation: nebula 14s ease-in-out infinite alternate;
+}
+
+@keyframes nebula {
+  from { opacity: 0.55; transform: scale(1) translate3d(0, 0, 0); }
+  to { opacity: 1; transform: scale(1.08) translate3d(-1.5%, 1%, 0); }
 }
 
 @media print {
