@@ -37,6 +37,7 @@
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - innerHeight;
     bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
+    document.documentElement.style.setProperty('--sy', scrollY);
   };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
@@ -300,6 +301,7 @@
     const GAP = 26;
     const REACH = 150;
     const PUSH = 14;
+    const PARALLAX = 0.5; // the sky scrolls at half the speed of the page
     const cursorOn = finePointer && !reduceMotion;
     const live = !reduceMotion;
     let dots = [];
@@ -329,16 +331,10 @@
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dots = [];
-      for (let y = GAP / 2; y < h; y += GAP) {
-        for (let x = GAP / 2; x < w; x += GAP) {
-          const bright = Math.random() < 0.06;
-          dots.push({
-            x, y, ox: 0, oy: 0,
-            phase: Math.random() * Math.PI * 2,
-            speed: 0.4 + Math.random() * 1.1,
-            amp: bright ? 0.38 : 0.1,
-            size: bright ? 1.25 : 0.9,
-          });
+      const rows = Math.ceil(h / GAP) + 1;
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0, x = GAP / 2; x < w; x += GAP, col++) {
+          dots.push({ x, row, col, baseY: row * GAP + GAP / 2, ox: 0, oy: 0 });
         }
       }
       readColors();
@@ -391,6 +387,15 @@
       }
     };
 
+    // Each star's character comes from its position in the sky, so it keeps
+    // the same twinkle as it scrolls past.
+    const rand = (a, b, k) => {
+      const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    let lastShift = 0;
+
     const frame = (now) => {
       const dt = last ? Math.min(now - last, 64) : 16;
       last = now;
@@ -402,11 +407,24 @@
       const [br, bg, bb] = colors.base;
       const [hr, hg, hb] = colors.hot;
       const breath = live ? 1 + 0.18 * Math.sin(t * (Math.PI * 2 / 9)) : 1;
+      const shift = scrollY * PARALLAX;
+      const rowShift = Math.floor(shift / GAP);
+      const off = shift - rowShift * GAP;
+      const dShift = shift - lastShift;
+      lastShift = shift;
 
       for (const d of dots) {
+        const wr = d.row + rowShift;
+        const bright = rand(d.col, wr, 1) < 0.06;
+        const amp = bright ? 0.38 : 0.1;
+        const size = bright ? 1.25 : 0.9;
+        const phase = rand(d.col, wr, 2) * Math.PI * 2;
+        const speed = 0.4 + rand(d.col, wr, 3) * 1.1;
+        const y = d.baseY - off;
+
         let k = 0, tx = 0, ty = 0;
         if (cursorOn) {
-          const dx = d.x - cx, dy = d.y - cy;
+          const dx = d.x - cx, dy = y - cy;
           const dist = Math.hypot(dx, dy);
           if (dist < REACH) {
             k = 1 - dist / REACH;
@@ -417,19 +435,20 @@
           d.ox += (tx - d.ox) * 0.18;
           d.oy += (ty - d.oy) * 0.18;
         }
-        const tw = live ? 0.5 + 0.5 * Math.sin(t * d.speed + d.phase) : 0.5;
-        const a = Math.min(1, (0.12 + d.amp * tw) * breath + k * 0.75);
-        const r = d.size + d.amp * tw * 1.2 + k * 1.6;
+        const tw = live ? 0.5 + 0.5 * Math.sin(t * speed + phase) : 0.5;
+        const a = Math.min(1, (0.12 + amp * tw) * breath + k * 0.75);
+        const r = size + amp * tw * 1.2 + k * 1.6;
         const c = [br + (hr - br) * k, bg + (hg - bg) * k, bb + (hb - bb) * k].map(Math.round);
         ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`;
         ctx.beginPath();
-        ctx.arc(d.x + d.ox, d.y + d.oy, r, 0, Math.PI * 2);
+        ctx.arc(d.x + d.ox, y + d.oy, r, 0, Math.PI * 2);
         ctx.fill();
       }
 
       if (live) {
         if (!nextStar) scheduleStar(now - 9000); // first one comes a bit sooner
         if (now > nextStar) { spawnStar(); scheduleStar(now); }
+        for (const st of stars) st.y -= dShift;
         drawStars(dt);
         requestAnimationFrame(frame);
       }
@@ -446,6 +465,7 @@
       if (!document.hidden) { last = 0; scheduleStar(performance.now()); }
     });
     addEventListener('resize', resize);
+    if (!live) addEventListener('scroll', () => frame(0), { passive: true });
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColors(); if (!live) frame(0); });
     resize();
     if (live) requestAnimationFrame(frame);

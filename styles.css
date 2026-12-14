@@ -743,8 +743,9 @@ section {
 body::before {
   content: "";
   position: fixed;
-  inset: -10%;
+  inset: -40% -10%;
   z-index: -2;
+  translate: 0 calc(var(--sy, 0) * -0.08px);
   pointer-events: none;
   background:
     radial-gradient(40% 35% at 18% 22%, var(--nebula-a), transparent 70%),
