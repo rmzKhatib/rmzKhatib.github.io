@@ -7,7 +7,7 @@
   --nebula-a: rgb(163 39 29 / 0.05);
   --nebula-b: rgb(60 70 160 / 0.05);
 
-  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "EB Garamond", Garamond, "Times New Roman", serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
@@ -40,7 +40,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 17px;
+  font-size: 19.5px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -236,7 +236,7 @@ footer p {
 
 @media (max-width: 600px) {
   body {
-    font-size: 16px;
+    font-size: 18px;
   }
 
   main,
