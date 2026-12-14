@@ -358,6 +358,166 @@
       });
     };
 
+    /* ----- Rarer visitors: asteroids (every minute or two) and comets (every few minutes) ----- */
+    const demo = new URLSearchParams(location.search).has('sky'); // ?sky shows them right away
+    let rocks = [];
+    let comets = [];
+    let nextRock = 0;
+    let nextComet = 0;
+    const scheduleRock = (now) => { nextRock = now + 70000 + Math.random() * 70000; };
+    const scheduleComet = (now) => { nextComet = now + 240000 + Math.random() * 180000; };
+
+    const spawnRock = () => {
+      const fromLeft = Math.random() < 0.5;
+      const r = 6 + Math.random() * 6;
+      const pts = [];
+      const n = 9 + ((Math.random() * 4) | 0);
+      for (let k = 0; k < n; k++) {
+        const ang = (k / n) * Math.PI * 2;
+        pts.push([Math.cos(ang) * r * (0.68 + Math.random() * 0.42), Math.sin(ang) * r * (0.68 + Math.random() * 0.42)]);
+      }
+      const craters = [0, 1, 2].map(() => [
+        (Math.random() - 0.5) * r * 0.9, (Math.random() - 0.5) * r * 0.9, r * (0.12 + Math.random() * 0.14),
+      ]);
+      const speed = 0.06 + Math.random() * 0.04;
+      const slope = (Math.random() - 0.5) * 0.35;
+      rocks.push({
+        x: fromLeft ? -30 : w + 30,
+        y: h * (0.12 + Math.random() * 0.6),
+        vx: fromLeft ? speed : -speed,
+        vy: speed * slope,
+        rot: Math.random() * Math.PI * 2,
+        spin: (Math.random() < 0.5 ? -1 : 1) * (0.0004 + Math.random() * 0.0008),
+        pts, craters, r,
+      });
+    };
+
+    const drawRocks = (dt) => {
+      const [sr, sg, sb] = colors.star;
+      const [br, bg, bb] = colors.base;
+      rocks = rocks.filter((k) => k.x > -60 && k.x < w + 60 && k.y > -200 && k.y < h + 200);
+      for (const k of rocks) {
+        k.x += k.vx * dt;
+        k.y += k.vy * dt;
+        k.rot += k.spin * dt;
+        const edge = Math.min(k.x + 30, w + 30 - k.x) / 120;
+        const fade = Math.max(0, Math.min(1, edge));
+        ctx.save();
+        ctx.translate(k.x, k.y);
+        ctx.rotate(k.rot);
+        ctx.beginPath();
+        k.pts.forEach(([px, py], idx) => (idx ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+        ctx.closePath();
+        ctx.fillStyle = `rgba(${br},${bg},${bb},${0.55 * fade})`;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = `rgba(${sr},${sg},${sb},${0.22 * fade})`;
+        ctx.beginPath();
+        ctx.arc(-k.r * 0.35, -k.r * 0.35, k.r * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(0,0,0,${0.25 * fade})`;
+        for (const [qx, qy, qr] of k.craters) {
+          ctx.beginPath();
+          ctx.arc(qx, qy, qr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.strokeStyle = `rgba(${sr},${sg},${sb},${0.35 * fade})`;
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    const spawnComet = () => {
+      const fromLeft = Math.random() < 0.5;
+      const angle = (12 + Math.random() * 16) * (Math.PI / 180);
+      const speed = 0.06 + Math.random() * 0.03;
+      comets.push({
+        x: fromLeft ? -40 : w + 40,
+        y: h * (0.05 + Math.random() * 0.3),
+        vx: Math.cos(angle) * speed * (fromLeft ? 1 : -1),
+        vy: Math.sin(angle) * speed,
+        len: 240 + Math.random() * 140,
+        dust: [],
+        age: 0,
+      });
+    };
+
+    const drawComets = (dt) => {
+      const [sr, sg, sb] = colors.star;
+      const [hr, hg, hb] = colors.hot;
+      comets = comets.filter((c) => c.x > -c.len - 60 && c.x < w + c.len + 60 && c.y < h + c.len);
+      for (const c of comets) {
+        c.age += dt;
+        c.x += c.vx * dt;
+        c.y += c.vy * dt;
+        const sp = Math.hypot(c.vx, c.vy);
+        const ux = -c.vx / sp, uy = -c.vy / sp; // tail direction
+        const nx = -uy, ny = ux;
+        const fade = Math.min(1, c.age / 1500);
+
+        // dust tail: wide, warm, slightly bent
+        const ex = c.x + ux * c.len, ey = c.y + uy * c.len + c.len * 0.08;
+        let g = ctx.createLinearGradient(c.x, c.y, ex, ey);
+        g.addColorStop(0, `rgba(${hr},${hg},${hb},${0.35 * fade})`);
+        g.addColorStop(1, `rgba(${hr},${hg},${hb},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(c.x + nx * 3, c.y + ny * 3);
+        ctx.quadraticCurveTo(c.x + ux * c.len * 0.5 + nx * 14, c.y + uy * c.len * 0.5 + ny * 14 + c.len * 0.02, ex + nx * 26, ey + ny * 26);
+        ctx.lineTo(ex - nx * 18, ey - ny * 18);
+        ctx.quadraticCurveTo(c.x + ux * c.len * 0.5 - nx * 6, c.y + uy * c.len * 0.5 - ny * 6, c.x - nx * 3, c.y - ny * 3);
+        ctx.closePath();
+        ctx.fill();
+
+        // ion tail: thin, straight, cool blue
+        const ix = c.x + ux * c.len * 1.25, iy = c.y + uy * c.len * 1.25;
+        g = ctx.createLinearGradient(c.x, c.y, ix, iy);
+        g.addColorStop(0, `rgba(150,180,255,${0.55 * fade})`);
+        g.addColorStop(1, 'rgba(150,180,255,0)');
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(c.x, c.y);
+        ctx.lineTo(ix, iy);
+        ctx.stroke();
+
+        // shed dust specks
+        if (Math.random() < dt / 40) {
+          c.dust.push({
+            x: c.x, y: c.y,
+            vx: ux * 0.02 + (Math.random() - 0.5) * 0.02,
+            vy: uy * 0.02 + (Math.random() - 0.5) * 0.02,
+            life: 2500 + Math.random() * 1500, age: 0,
+          });
+        }
+        c.dust = c.dust.filter((d) => d.age < d.life);
+        for (const d of c.dust) {
+          d.age += dt;
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          ctx.fillStyle = `rgba(${sr},${sg},${sb},${0.6 * (1 - d.age / d.life) * fade})`;
+          ctx.fillRect(d.x, d.y, 1.2, 1.2);
+        }
+
+        // glowing coma and bright nucleus
+        g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, 22);
+        g.addColorStop(0, `rgba(${sr},${sg},${sb},${0.55 * fade})`);
+        g.addColorStop(0.35, `rgba(150,180,255,${0.18 * fade})`);
+        g.addColorStop(1, 'rgba(150,180,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(${sr},${sg},${sb},${fade})`;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
     const drawStars = (dt) => {
       const [sr, sg, sb] = colors.star;
       stars = stars.filter((st) => st.age < st.life);
@@ -448,7 +608,19 @@
       if (live) {
         if (!nextStar) scheduleStar(now - 9000); // first one comes a bit sooner
         if (now > nextStar) { spawnStar(); scheduleStar(now); }
+        if (!nextRock) { if (demo) nextRock = now + 800; else scheduleRock(now - 30000); }
+        if (!nextComet) { if (demo) nextComet = now + 2500; else scheduleComet(now - 90000); }
+        if (now > nextRock) { if (!comets.length || demo) spawnRock(); scheduleRock(now); }
+        if (now > nextComet) { spawnComet(); scheduleComet(now); }
+
         for (const st of stars) st.y -= dShift;
+        for (const k of rocks) k.y -= dShift;
+        for (const c of comets) {
+          c.y -= dShift;
+          for (const d of c.dust) d.y -= dShift;
+        }
+        drawComets(dt);
+        drawRocks(dt);
         drawStars(dt);
         requestAnimationFrame(frame);
       }
@@ -462,7 +634,13 @@
       document.documentElement.addEventListener('pointerleave', () => { mx = my = cx = cy = -9999; });
     }
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) { last = 0; scheduleStar(performance.now()); }
+      if (!document.hidden) {
+        const now = performance.now();
+        last = 0;
+        scheduleStar(now);
+        if (nextRock < now) scheduleRock(now);
+        if (nextComet < now) scheduleComet(now);
+      }
     });
     addEventListener('resize', resize);
     if (!live) addEventListener('scroll', () => frame(0), { passive: true });
